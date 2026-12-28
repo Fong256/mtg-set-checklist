@@ -104,6 +104,7 @@ tests/
   test_backend.py     # 离线单元测试（18 项）
 .github/workflows/
   ci.yml              # GitHub Actions：测试 + 构建 exe 并上传 artifact
+  release.yml         # GitHub Actions：构建并在 Release 中附加 MtgChecklist.exe
 run.py                # PyInstaller 入口
 build.ps1             # 本地打包脚本
 CHANGELOG.md          # 更新日志
@@ -163,13 +164,10 @@ $r = (Get-Location).Path
 
 18 个离线用例，覆盖：双源合并、简中名 / 父级回退、环检测、快照完整性与图标齐全、已上传 / 待上传标记持久化与序号防乱序（含页面重载后的序号重置）、隐藏类型持久化与白名单校验、旧版 `state.json` 兼容、设置持久化、同步成功 / 半失败 / 全失败、缓存损坏回退、本地服务器与图标兜底。
 
-### 持续集成
+### 持续集成与发布
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) 会在推送与 PR 时于 `windows-latest` 上：
-
-1. 安装 Python 3.14 与 `requirements.txt` 依赖；
-2. 运行 18 项单元测试；
-3. 使用 PyInstaller 构建 `MtgChecklist.exe`，并作为 workflow artifact `MtgChecklist-windows-x64` 上传。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：推送与 PR 时在 `windows-latest` 上检查 JS 语法、运行 18 项单元测试、用 PyInstaller 构建 `MtgChecklist.exe`，并作为 workflow artifact `MtgChecklist-windows-x64` 上传。
+- [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送 `v*` 标签或手动触发（`workflow_dispatch`，可指定要附加的已有标签）时运行测试、构建 `MtgChecklist.exe`，并自动附加到对应的 GitHub Release（若 Release 不存在则创建）。当前 [v1.1.0](https://github.com/Fong256/mtg-set-checklist/releases/tag/v1.1.0) 的 exe 即由该工作流构建并上传。
 
 ---
 
