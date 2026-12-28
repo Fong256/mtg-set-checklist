@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Build output
+build/
+dist/
+*.spec
+
+# Local dev / QA only
+scratch/
+research/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db

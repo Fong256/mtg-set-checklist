@@ -1,0 +1,8 @@
+pywebview==6.2.1
+pythonnet>=3.2.1
+requests>=2.32
+Pillow>=11
+pystray>=0.19.5
+
+# Build-time tools (only needed to produce the exe / refresh bundled data)
+pyinstaller>=6.22

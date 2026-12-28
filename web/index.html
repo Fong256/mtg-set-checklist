@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>万智牌上传清单</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('mtgcheck.theme');
+        document.documentElement.dataset.theme = (t === 'light' || t === 'dark') ? t : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- ───────────── Title bar ───────────── -->
+    <header class="titlebar" id="titlebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="30" height="30">
+            <defs>
+              <linearGradient id="bm-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#3b3478"/>
+                <stop offset="0.55" stop-color="#1c1c3c"/>
+                <stop offset="1" stop-color="#0c0f1b"/>
+              </linearGradient>
+              <linearGradient id="bm-gold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffe3a6"/>
+                <stop offset="1" stop-color="#c9963f"/>
+              </linearGradient>
+            </defs>
+            <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#bm-bg)" stroke="url(#bm-gold)" stroke-width="1.3"/>
+            <path d="M9.2 16.6l4.3 4.3 9.2-10.2" fill="none" stroke="url(#bm-gold)" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M24.2 6.2l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="#ffe7b5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">万智牌上传清单</div>
+          <div class="brand-sub">MTG SET CHECKLIST</div>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button type="button" class="icon-btn" id="btn-sync" title="立即同步（Scryfall × 大学院废墟）" aria-label="立即同步">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11a8 8 0 0 0-14.6-3.6M4 4v4h4"/>
+            <path d="M4 13a8 8 0 0 0 14.6 3.6M20 20v-4h-4"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-pin" title="置顶窗口" aria-label="置顶窗口" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3.8h6l-1 5.2 3 2.8v1.4H7V11.8l3-2.8-1-5.2Z"/>
+            <path d="M12 13.2V21"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-min" title="隐藏到托盘" aria-label="隐藏到托盘">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M5.5 12h13"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn close" id="btn-close" title="退出" aria-label="退出">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ───────────── Summary ───────────── -->
+    <section class="summary" aria-label="上传进度">
+      <div class="summary-head">
+        <div class="summary-nums">
+          <span class="summary-label">已上传</span>
+          <span class="stat-big" id="stat-done">–</span>
+          <span class="stat-total">/ <span id="stat-total">–</span> 个系列</span>
+        </div>
+        <div class="summary-pct" id="stat-pct">0%</div>
+      </div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="summary-foot">
+        <span class="legend"><i class="dot done"></i>完整 <b id="stat-units-done">–</b></span>
+        <span class="legend"><i class="dot partial"></i>部分 <b id="stat-units-partial">–</b></span>
+        <span class="legend"><i class="dot pending"></i>待上传 <b id="stat-units-pending">–</b></span>
+        <span class="legend"><i class="dot todo"></i>未开始 <b id="stat-units-todo">–</b></span>
+        <span class="summary-tip">共 <b id="stat-units-total">–</b> 个条目</span>
+      </div>
+    </section>
+
+    <!-- ───────────── Filters ───────────── -->
+    <nav class="tabs" id="tabs" role="tablist" aria-label="筛选系列" style="--tab-index:0">
+      <span class="tab-indicator" aria-hidden="true"></span>
+      <button type="button" class="tab active" role="tab" aria-selected="true" data-filter="all">全部</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-filter="done">已上传 <span class="tab-count" id="tab-count-done">0</span></button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-filter="pending">待上传 <span class="tab-count" id="tab-count-pending">0</span></button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-filter="todo">未上传 <span class="tab-count" id="tab-count-todo">0</span></button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-filter="partial">部分 <span class="tab-count" id="tab-count-partial">0</span></button>
+    </nav>
+
+    <div class="search-wrap" id="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/>
+      </svg>
+      <input type="text" id="search" placeholder="搜索简中名、英文名或缩写…" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="搜索系列">
+      <button type="button" class="search-clear" id="search-clear" aria-label="清除搜索" hidden>
+        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <kbd class="search-kbd" id="search-kbd">/</kbd>
+    </div>
+
+    <div class="list-toolbar" id="list-toolbar">
+      <span class="list-summary" id="list-summary">正在载入清单…</span>
+      <div class="toolbar-actions">
+        <button type="button" class="text-btn type-btn" id="btn-types" aria-haspopup="dialog" aria-expanded="false" title="隐藏衍生物、插画牌、炼金系列">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16M7 12h10M10 18h4"/>
+          </svg>
+          <span>类型</span>
+          <span class="type-badge" id="type-badge" hidden>0</span>
+        </button>
+        <button type="button" class="text-btn" id="btn-expand" hidden>
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 9l5 5 5-5"/>
+          </svg>
+          <span id="btn-expand-label">全部展开</span>
+        </button>
+      </div>
+
+      <div class="type-popover" id="type-popover" role="dialog" aria-label="隐藏系列类型" hidden>
+        <div class="type-pop-head">
+          <span>隐藏以下类型</span>
+          <button type="button" class="link-btn" id="types-reset" hidden>全部显示</button>
+        </div>
+        <button type="button" class="type-opt" role="checkbox" aria-checked="false" data-type="token">
+          <span class="opt-box"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.3 4.8 8.9 9.8 3.3"/></svg></span>
+          <span class="opt-name">衍生物 <em>Token</em></span>
+          <span class="opt-count" id="type-count-token">–</span>
+        </button>
+        <button type="button" class="type-opt" role="checkbox" aria-checked="false" data-type="memorabilia">
+          <span class="opt-box"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.3 4.8 8.9 9.8 3.3"/></svg></span>
+          <span class="opt-name">插画牌 <em>Memorabilia</em></span>
+          <span class="opt-count" id="type-count-memorabilia">–</span>
+        </button>
+        <button type="button" class="type-opt" role="checkbox" aria-checked="false" data-type="alchemy">
+          <span class="opt-box"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.3 4.8 8.9 9.8 3.3"/></svg></span>
+          <span class="opt-name">炼金系列 <em>Alchemy</em></span>
+          <span class="opt-count" id="type-count-alchemy">–</span>
+        </button>
+        <div class="type-pop-foot">隐藏的类型不会计入进度、父子完成度和筛选统计；已有的勾选与待上传标记会保留，重新显示后恢复。</div>
+      </div>
+    </div>
+
+    <!-- ───────────── List ───────────── -->
+    <main class="list-wrap" id="list-wrap">
+      <div class="list" id="list" role="list">
+        <div class="skeleton-unit">
+          <div class="skeleton-row"><span class="sk sk-check"></span><span class="sk sk-icon"></span><div class="sk-lines"><span class="sk sk-line w60"></span><span class="sk sk-line w40"></span></div></div>
+        </div>
+        <div class="skeleton-unit">
+          <div class="skeleton-row"><span class="sk sk-check"></span><span class="sk sk-icon"></span><div class="sk-lines"><span class="sk sk-line w50"></span><span class="sk sk-line w70"></span></div></div>
+        </div>
+        <div class="skeleton-unit">
+          <div class="skeleton-row"><span class="sk sk-check"></span><span class="sk sk-icon"></span><div class="sk-lines"><span class="sk sk-line w65"></span><span class="sk sk-line w35"></span></div></div>
+        </div>
+        <div class="skeleton-unit">
+          <div class="skeleton-row"><span class="sk sk-check"></span><span class="sk sk-icon"></span><div class="sk-lines"><span class="sk sk-line w45"></span><span class="sk sk-line w55"></span></div></div>
+        </div>
+        <div class="skeleton-unit">
+          <div class="skeleton-row"><span class="sk sk-check"></span><span class="sk sk-icon"></span><div class="sk-lines"><span class="sk sk-line w55"></span><span class="sk sk-line w30"></span></div></div>
+        </div>
+      </div>
+
+      <div class="empty" id="empty" hidden>
+        <div class="empty-art" id="empty-art"></div>
+        <div class="empty-title" id="empty-title">没有内容</div>
+        <div class="empty-desc" id="empty-desc"></div>
+        <button type="button" class="ghost-btn" id="empty-btn" hidden>查看全部</button>
+      </div>
+    </main>
+
+    <!-- ───────────── Footer ───────────── -->
+    <footer class="footer">
+      <button type="button" class="sync-status" id="sync-status" title="同步状态">
+        <i class="status-dot" id="status-dot"></i>
+        <span id="sync-text">正在载入…</span>
+      </button>
+      <div class="footer-actions">
+        <button type="button" class="icon-btn sm" id="btn-theme" title="切换为浅色主题" aria-label="切换主题">
+          <svg id="icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2.6v2.2M12 19.2v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>
+          </svg>
+          <svg id="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn sm" id="btn-menu" title="更多" aria-label="更多" aria-haspopup="menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="menu" id="menu" role="menu" hidden>
+        <button type="button" class="menu-item" role="menuitem" data-menu="data-dir">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.2a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.2Z"/></svg>
+          <span>打开数据目录</span>
+        </button>
+        <button type="button" class="menu-item" role="menuitem" data-menu="open-mtgch">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg>
+          <span>大学院废墟 · 系列列表</span>
+        </button>
+        <button type="button" class="menu-item" role="menuitem" data-menu="open-scryfall">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg>
+          <span>Scryfall · 系列列表</span>
+        </button>
+        <div class="menu-sep" role="separator"></div>
+        <button type="button" class="menu-item danger" role="menuitem" data-menu="clear" id="menu-clear">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10 10.8v5M14 10.8v5"/></svg>
+          <span>清空所有进度标记…</span>
+        </button>
+        <div class="menu-sep" role="separator"></div>
+        <div class="menu-about">
+          <b>万智牌上传清单</b> <span id="menu-version">v1.1.0</span><br>
+          数据来源：Scryfall · 大学院废墟
+        </div>
+      </div>
+    </footer>
+
+    <!-- ───────────── Toasts & modal ───────────── -->
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 8.2v5.2"/><circle cx="12" cy="16.6" r="0.6" fill="currentColor"/><path d="M10.3 3.8 2.6 17.2a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"/>
+          </svg>
+        </div>
+        <div class="modal-title" id="modal-title">清空全部进度标记？</div>
+        <div class="modal-desc" id="modal-desc">此操作无法撤销。</div>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="modal-cancel">取消</button>
+          <button type="button" class="btn danger" id="modal-ok">清空</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
