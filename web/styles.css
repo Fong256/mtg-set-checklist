@@ -648,6 +648,7 @@ html[data-theme="light"] .progress { background: rgba(60, 48, 24, 0.10); }
 }
 .link-btn:hover { background: var(--gold-soft); color: var(--gold-bright); }
 .link-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.type-sep { height: 1px; margin: 5px 7px; background: var(--line); }
 .type-opt {
   width: 100%;
   display: flex;

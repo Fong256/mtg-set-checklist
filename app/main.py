@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 WINDOW_WIDTH = 440
 WINDOW_HEIGHT = 800
 WINDOW_RADIUS = 20
-MUTEX_NAME = "Local\\MtgSetChecklist_SingleInstance_v1"
+MUTEX_NAME = os.environ.get("MTG_CHECKLIST_MUTEX") or "Local\\MtgSetChecklist_SingleInstance_v1"
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)

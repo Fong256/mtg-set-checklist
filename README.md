@@ -3,7 +3,7 @@
 [![Release](https://img.shields.io/github/v/release/Fong256/mtg-set-checklist?label=release)](https://github.com/Fong256/mtg-set-checklist/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)](#系统要求)
 [![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)](#运行源码)
-[![Tests](https://img.shields.io/badge/tests-18%20passed-brightgreen)](#测试)
+[![Tests](https://img.shields.io/badge/tests-19%20passed-brightgreen)](#测试)
 
 一个悬浮插件风格的 Windows 桌面小工具（单文件 exe，约 21 MB），用来记录和追踪 **哪些万智牌系列已经做好上架表（待上传）、哪些已经上传完成**。
 
@@ -16,7 +16,7 @@
 前往 **[Releases](https://github.com/Fong256/mtg-set-checklist/releases/latest)** 下载最新版 `MtgChecklist.exe`，双击即可运行。
 
 - 单文件、免安装、不需要管理员权限，不上传任何数据。
-- 当前版本：[v1.1.0](https://github.com/Fong256/mtg-set-checklist/releases/tag/v1.1.0)（更新内容见 [CHANGELOG.md](CHANGELOG.md)）。
+- 当前版本：[v1.2.0](https://github.com/Fong256/mtg-set-checklist/releases/tag/v1.2.0)（更新内容见 [CHANGELOG.md](CHANGELOG.md)）。
 - 未做代码签名，首次运行如遇 SmartScreen 提示，请选择「更多信息 → 仍要运行」。
 
 ### 系统要求
@@ -37,7 +37,8 @@
   - 完全未标记 → 灰色未开始。
   - 点击父级复选框可一键把整组（当前显示范围内）标为已上传并清除待上传标记。
 - **五个筛选页签**：`全部 / 已上传 / 待上传 / 未上传 / 部分`。`待上传` 与 `部分` 自动展开，方便直接处理待上传队列。
-- **类型隐藏**：列表上方「类型」按钮可隐藏 **衍生物（220）**、**插画牌（104）**、**炼金系列（19）**。隐藏后不计入进度、父子完成度、年份统计、页签计数和搜索，已有标记会保留并在恢复显示后生效。全部隐藏时清单为 727 个系列 / 476 个条目，`LCI` 组只保留 `LCI / LCC / REX / PLCI` 四个成员。
+- **类型隐藏**：列表上方「类型」按钮可隐藏 **衍生物（220）**、**插画牌（104）**、**炼金系列（19）**，以及 **纯数字系列（Arena / MTGO，无实体卡，62 个）**——包括史迹合集、探险合集、竞技场合集、重制版、`J21`、`OM1` 等。隐藏后不计入进度、父子完成度、年份统计、页签计数和搜索，已有标记会保留并在恢复显示后生效。
+  - 只隐藏纯数字系列：1,008 个系列 / 462 个条目；四项全部隐藏：**685 个系列 / 439 个条目**（合计隐藏 385 个），`LCI` 组只保留 `LCI / LCC / REX / PLCI` 四个成员，`SPM` 只保留 `SPM / PSPM / SPE` 三个成员。
 - **搜索**：简中名、英文名、缩写或类型，支持空格分词（如 `lci 纪念`）；`/` 或 `Ctrl+F` 聚焦搜索框。
 - **悬浮体验**：无边框圆角小窗、默认置顶、标题栏拖动、置顶切换、隐藏到托盘、托盘菜单、深色 / 浅色主题、窗口位置记忆、单实例运行。
 - **本地持久化**：每次操作立即写入 `%APPDATA%\MtgChecklist\state.json`，重启和版本升级不丢；支持清空全部进度标记（带确认弹窗）。
@@ -53,7 +54,7 @@
 | 整组标记为已上传 / 取消 | 点击系列组前的复选框（部分完成或待上传时点击 = 全部标记为已上传；全部完成时点击 = 全部取消） |
 | 展开 / 收起子系列 | 点击箭头或系列组所在行 |
 | 查看已上传 / 待上传 / 未上传 / 部分完成 | 顶部五个页签 |
-| 隐藏衍生物 / 插画牌 / 炼金系列 | 列表上方「类型」按钮 → 勾选类型；「全部显示」一键恢复 |
+| 隐藏衍生物 / 插画牌 / 炼金系列 / 纯数字系列 | 列表上方「类型」按钮 → 勾选要隐藏的内容；「全部显示」一键恢复 |
 | 搜索 | 输入简中名、英文名、缩写或类型；按 `/` 或 `Ctrl+F` 聚焦 |
 | 立即同步 | 标题栏刷新图标，或点击底部同步状态 |
 | 置顶 / 隐藏到托盘 | 标题栏图钉按钮；`—` 隐藏，单击托盘图标恢复 |
@@ -101,7 +102,7 @@ tools/
   make_icon.py        # 生成 app.ico / app.png
   version_info.txt    # Windows EXE 版本信息
 tests/
-  test_backend.py     # 离线单元测试（18 项）
+  test_backend.py     # 离线单元测试（19 项）
 .github/workflows/
   ci.yml              # GitHub Actions：测试 + 构建 exe 并上传 artifact
   release.yml         # GitHub Actions：构建并在 Release 中附加 MtgChecklist.exe
@@ -125,6 +126,7 @@ python -m venv .venv
 | `MTG_CHECKLIST_DEBUG=1` | 打开详细日志与 WebView 调试能力 |
 | `MTG_CHECKLIST_DEBUG_PORT=9333` | 开放 WebView2 CDP 调试端口 |
 | `MTG_CHECKLIST_DATA_DIR=<路径>` | 把本地数据目录指到别处，便于测试而不影响真实记录 |
+| `MTG_CHECKLIST_MUTEX=<名称>` | 覆盖单实例互斥体名称，便于在正式版运行时并行测试新构建 |
 | `MTG_CHECKLIST_SCRYFALL_URL` / `MTG_CHECKLIST_MTGCH_URL` | 指向本地 mock 服务，便于测试同步逻辑 |
 
 ### 刷新内置数据
@@ -162,12 +164,12 @@ $r = (Get-Location).Path
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-18 个离线用例，覆盖：双源合并、简中名 / 父级回退、环检测、快照完整性与图标齐全、已上传 / 待上传标记持久化与序号防乱序（含页面重载后的序号重置）、隐藏类型持久化与白名单校验、旧版 `state.json` 兼容、设置持久化、同步成功 / 半失败 / 全失败、缓存损坏回退、本地服务器与图标兜底。
+19 个离线用例，覆盖：双源合并、简中名 / 父级回退、环检测、快照完整性与图标齐全、已上传 / 待上传标记持久化与序号防乱序（含页面重载后的序号重置）、隐藏类型 / 纯数字过滤持久化与白名单校验、旧版 `state.json` 兼容、设置持久化、同步成功 / 半失败 / 全失败、缓存损坏回退、本地服务器与图标兜底。
 
 ### 持续集成与发布
 
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：推送与 PR 时在 `windows-latest` 上检查 JS 语法、运行 18 项单元测试、用 PyInstaller 构建 `MtgChecklist.exe`，并作为 workflow artifact `MtgChecklist-windows-x64` 上传。
-- [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送 `v*` 标签或手动触发（`workflow_dispatch`，可指定要附加的已有标签）时运行测试、构建 `MtgChecklist.exe`，并自动附加到对应的 GitHub Release（若 Release 不存在则创建）。当前 [v1.1.0](https://github.com/Fong256/mtg-set-checklist/releases/tag/v1.1.0) 的 exe 即由该工作流构建并上传。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：推送与 PR 时在 `windows-latest` 上检查 JS 语法、运行 19 项单元测试、用 PyInstaller 构建 `MtgChecklist.exe`，并作为 workflow artifact `MtgChecklist-windows-x64` 上传。
+- [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送 `v*` 标签或手动触发（`workflow_dispatch`，可指定要附加的已有标签）时运行测试、构建 `MtgChecklist.exe`，并自动附加到对应的 GitHub Release（若 Release 不存在则创建）。当前 [v1.2.0](https://github.com/Fong256/mtg-set-checklist/releases/tag/v1.2.0) 的 exe 即由该工作流构建并上传。
 
 ---
 

@@ -127,18 +127,34 @@
 | `spellbook` | 法术书 | `treasure_chest` | 宝藏礼盒 |
 | `vanguard` | 先锋系列 | `arsenal` | 军械库 |
 
+除真实 `set_type` 外，`TYPE_LABELS` 还包含一个伪类型 `digital: 纯数字系列`，仅用于隐藏筛选项的名称与按钮提示，不会出现在系列自身的类型文字中（纯数字系列仍显示它原本的系列类型，例如 `box` 显示为「礼盒套装」）。
+
 同组子系列的排序优先级（`TYPE_ORDER`）：扩展 → 核心 → 大师 → 轮抽创新 → 指挥官 → 永恒 → 珍宝 → 纪念牌 → 礼盒/入门 → 炼金 → 趣味 → 小游戏 → 插画牌 → 衍生物；同优先级按发售日、再按缩写排序。父系列「本体」永远排在最前。
 
-### 4.2 隐藏类型（excluded types）
+### 4.2 隐藏项（excluded types / digital）
 
-- 可隐藏的三种类型：`token`（220 个）、`memorabilia`（104 个）、`alchemy`（19 个），共 343 个；全部隐藏后剩余 **727** 个系列、**476** 个顶级条目。
-- 隐藏状态保存在 `state.json → settings.excluded_types`，后端白名单校验，只接受这三个值。
+- 可隐藏项共四种，保存在 `state.json → settings.excluded_types`，后端白名单校验只接受这四个值：
+
+| 值 | 含义 | 匹配规则 | 数量（当前快照） |
+| --- | --- | --- | --- |
+| `token` | 衍生物 | `set_type == "token"` | 220 |
+| `memorabilia` | 插画牌 / 纪念品 | `set_type == "memorabilia"` | 104 |
+| `alchemy` | 炼金系列 | `set_type == "alchemy"` | 19 |
+| `digital` | 纯数字系列（Arena / MTGO，无实体卡） | `digital == true` | 62 |
+
+- 数量存在重叠：`alchemy` 的 19 个与 `memorabilia` 的 1 个（`xana`）本身就是 `digital`，所以集合之间存在交集：
+  - 只隐藏 `digital`：隐藏 62 个，剩余 **1,008** 个系列 / **462** 个顶级条目。
+  - 隐藏三类 `token + memorabilia + alchemy`：隐藏 343 个，剩余 **727** 个系列 / **476** 个顶级条目。
+  - 四项全部隐藏：唯一隐藏 385 个（343 + 42 个非炼金 / 非插画牌的纯数字系列），剩余 **685** 个系列 / **439** 个顶级条目。
+  - 典型影响：`SPM` 的活跃成员由 6 个变为 3 个（`spm / pspm / spe`，去掉了 `om1`、`tspm`、`aspm`）；`LCI` 仍为 4 个（`lci / lcc / rex / plci`）。
+- `digital` 不是 `set_type`，而是 Scryfall 的布尔字段。回退缓存 / 旧版快照中缺少该字段时按 `false` 处理。
 - 前端在 `rebuildActiveTree()` 中为每个节点计算：
-  - `ownActive`：节点自身是否属于当前显示类型；
+  - `ownActive = !excluded.has(set_type) && !(excluded.has("digital") && set.digital)`；
   - `activeChildren`：`activeLeaves` 非空的子节点；
   - `activeLeaves`：若 `ownActive` 先放入自身 `code`，再按顺序拼接各 `activeChildren` 的 `activeLeaves`。
+  - 同时统计 `typeCounts`（`token / memorabilia / alchemy / digital` 的独立总数，用于浮层里的计数显示）。
 - 所有统计、筛选、搜索、展开与整组勾选都只基于 `activeLeaves`；被隐藏的 `code` 对应的 `checks` / `pending` 标记保留，但既不显示也不计数。
-- 一个被隐藏的节点若仍有 `activeLeaves`（例如 `30a` 插画牌下有纪念牌子系列），它会作为分组保留：`ownActive=false`，界面类型文字显示「分组」，不渲染「本体」行；渲染时用 `activeChildren.length > 0` 判断是否为分组，而不是原始子节点数。
+- 一个被隐藏的节点若仍有 `activeLeaves`，它会作为分组保留：`ownActive=false`，界面类型文字显示「分组」，不渲染「本体」行；渲染时用 `activeChildren.length > 0` 判断是否为分组，而不是原始子节点数。例如 `30a`（插画牌）下有纪念牌子系列、`past`（纯数字）下有非数字的 `pmic`。
 
 ### 4.3 单个系列与分组的状态计算
 
@@ -213,7 +229,7 @@ state =
     "pinned": true,
     "theme": "dark",
     "window": { "x": 1197, "y": 34 },
-    "excluded_types": ["token", "memorabilia", "alchemy"]
+    "excluded_types": ["token", "memorabilia", "alchemy", "digital"]
   }
 }
 ```
@@ -223,7 +239,7 @@ state =
   - `pinned`：启动时是否置顶（默认 `true`）；
   - `theme`：`dark` / `light`（界面同时使用 WebView 本地存储记住主题，后端字段作为回退）；
   - `window`：窗口左上角逻辑像素坐标，拖动后防抖 0.6 秒保存；
-  - `excluded_types`：隐藏类型数组，仅允许 `token / memorabilia / alchemy`。
+  - `excluded_types`：隐藏项数组，仅允许 `token / memorabilia / alchemy / digital`（`digital` 表示隐藏纯数字 / 无实体卡系列）；读取时按白名单过滤并保序。
 - 旧版（1.0.0）文件没有 `pending` / `excluded_types` 时按空值处理，已有 `checks`、置顶与窗口位置原样保留。
 - 不在线时保留的孤儿标记（例如某 code 暂时从数据源消失）不会被删除，仍占用极小空间；重新出现时继续生效。
 
@@ -262,6 +278,8 @@ state =
 | `data/sets_snapshot.json` | 内置系列快照 |
 | `tools/build_snapshot.py` | 重建快照与图标 |
 | `tools/make_icon.py` | 生成应用图标 `app.ico` / `app.png` |
-| `tests/test_backend.py` | 离线单元测试（18 项） |
+| `tests/test_backend.py` | 离线单元测试（19 项） |
 | `docs/USAGE.md` | 用户手册 |
+| `docs/DATA.md` | 本文档：数据与同步说明 |
 | `CHANGELOG.md` | 版本更新记录 |
+| `.github/workflows/` | CI（测试 + 构建 artifact）与 Release（构建并附加 exe）工作流 |

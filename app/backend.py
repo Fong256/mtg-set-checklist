@@ -28,7 +28,8 @@ UA_BROWSER = (
 )
 
 SOURCE_LABELS = {"scryfall": "Scryfall", "mtgch": "大学院废墟 mtgch"}
-EXCLUDABLE_TYPES = ("token", "memorabilia", "alchemy")
+# "digital" is a pseudo-type: it hides sets without physical cards (Arena / MTGO only).
+EXCLUDABLE_TYPES = ("token", "memorabilia", "alchemy", "digital")
 
 
 def _clean_marks(raw) -> dict[str, str]:

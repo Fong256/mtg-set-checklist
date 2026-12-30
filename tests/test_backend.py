@@ -202,6 +202,12 @@ class BackendTests(unittest.TestCase):
         boot2 = Backend(data_dir=self.data_dir).bootstrap()
         self.assertEqual(boot2["settings"]["excluded_types"], [])
 
+    def test_digital_filter_is_allowed_in_exclusions(self):
+        res = self.backend.set_excluded_types(["digital", "token", "unknown"])
+        self.assertEqual(res, ["token", "digital"])
+        boot = Backend(data_dir=self.data_dir).bootstrap()
+        self.assertEqual(boot["settings"]["excluded_types"], ["token", "digital"])
+
     def test_old_state_without_pending_or_exclusions_loads(self):
         (self.data_dir / "state.json").write_text(
             json.dumps({"schema": 1, "checks": {"lci": "2026-01-01T00:00:00+08:00"},

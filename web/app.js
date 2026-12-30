@@ -6,7 +6,8 @@
 
   const FILTERS = ['all', 'done', 'pending', 'todo', 'partial'];
   const FILTER_INDEX = { all: 0, done: 1, pending: 2, todo: 3, partial: 4 };
-  const EXCLUDABLE_TYPES = ['token', 'memorabilia', 'alchemy'];
+  // "digital" is a pseudo-type for sets without physical cards (Arena / MTGO only).
+  const EXCLUDABLE_TYPES = ['token', 'memorabilia', 'alchemy', 'digital'];
   const THEME_KEY = 'mtgcheck.theme';
   const EXPANDED_KEY = 'mtgcheck.expandedAll';
 
@@ -35,6 +36,7 @@
     treasure_chest: '宝藏礼盒',
     vanguard: '先锋系列',
     arsenal: '军械库',
+    digital: '纯数字系列',
   };
 
   const TYPE_ORDER = {
@@ -123,7 +125,7 @@
 
   const state = {
     api: null,
-    version: '1.1.0',
+    version: '1.2.0',
     sets: [],
     byCode: new Map(),
     nodes: new Map(),
@@ -132,7 +134,7 @@
     pending: {},
     excludedTypes: new Set(),
     activeLeafSet: new Set(),
-    typeCounts: { token: 0, memorabilia: 0, alchemy: 0 },
+    typeCounts: { token: 0, memorabilia: 0, alchemy: 0, digital: 0 },
     filter: 'all',
     query: '',
     expanded: emptySets(),
@@ -306,8 +308,9 @@
     const excluded = state.excludedTypes;
     const activeCodes = new Set();
 
+    const hideDigital = excluded.has('digital');
     const calc = (n) => {
-      const ownActive = !excluded.has(n.set.set_type);
+      const ownActive = !excluded.has(n.set.set_type) && !(hideDigital && n.set.digital);
       const activeChildren = [];
       for (const c of n.children) {
         calc(c);
@@ -326,11 +329,12 @@
     for (const r of state.roots) calc(r);
     state.activeLeafSet = activeCodes;
 
-    const counts = { token: 0, memorabilia: 0, alchemy: 0 };
+    const counts = { token: 0, memorabilia: 0, alchemy: 0, digital: 0 };
     for (const s of state.sets) {
       if (s.set_type === 'token') counts.token += 1;
       else if (s.set_type === 'memorabilia') counts.memorabilia += 1;
       else if (s.set_type === 'alchemy') counts.alchemy += 1;
+      if (s.digital) counts.digital += 1;
     }
     state.typeCounts = counts;
 
@@ -1061,7 +1065,7 @@
     el.typesReset.hidden = n === 0;
     el.btnTypes.title = n
       ? `已隐藏：${active.map((t) => typeLabel(t)).join('、')}（点击调整）`
-      : '隐藏衍生物、插画牌、炼金系列';
+      : '隐藏衍生物、插画牌、炼金系列或纯数字系列';
     for (const t of EXCLUDABLE_TYPES) {
       const countEl = el.typePopover.querySelector(`#type-count-${t}`);
       if (countEl) countEl.textContent = fmtInt(state.typeCounts[t] || 0);
@@ -1596,7 +1600,7 @@
       const data = await state.api.bootstrap();
       if (!data || !data.ok) throw new Error('bootstrap failed');
 
-      state.version = data.version || '1.1.0';
+      state.version = data.version || '1.2.0';
       state.checks = normalizeChecks(data.checks);
       state.pending = normalizeChecks(data.pending);
       for (const code of Object.keys(state.pending)) {
